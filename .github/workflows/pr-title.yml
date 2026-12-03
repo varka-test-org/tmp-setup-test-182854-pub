@@ -1,0 +1,24 @@
+name: PR title
+
+# Separate from ci.yml: `edited` reruns this check when the title changes, without rerunning the tests.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title is a conventional commit
+        env:
+          # Passed through env, never inlined: the title is untrusted input.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|chore|refactor|test|ci|build|perf|revert)(\([a-z0-9._/-]+\))?!?: .+'
+          if ! grep -qE "$pattern" <<<"$TITLE"; then
+            echo "::error::The title becomes the commit on main. Write it like 'fix(api): retry on timeout'. Got: $TITLE"
+            exit 1
+          fi
